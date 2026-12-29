@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shuriken Sums</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="game-shell">
+      <canvas id="game-canvas" aria-label="Shuriken Sums Game Canvas"></canvas>
+
+      <!-- Top HUD (visible during play) -->
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="hanging-plaque" title="Current Level / Score">
+            <div class="plaque-cord"></div>
+            <div class="plaque-body">
+              <span class="plaque-jp">段</span>
+              <span id="hud-score" class="plaque-val">0</span>
+              <span class="plaque-lbl">LEVEL</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="question-banner" class="question-banner">
+            <div id="question-subtitle" class="question-subtitle">MULTIPLE OF 2</div>
+            <div id="question-text" class="question-text">Pick a multiple of 2</div>
+          </div>
+          <div class="timer-wrap" aria-label="Time remaining">
+            <div class="timer-track">
+              <div id="timer-fill" class="timer-fill"></div>
+            </div>
+            <span id="timer-text" class="timer-text">10.00s</span>
+          </div>
+          <div id="status-pills" class="status-pills">
+            <span id="pill-shield" class="status-pill shield hidden">🥷 Clone Shield</span>
+            <span id="pill-scroll" class="status-pill scroll hidden">📜 +2.00s Scroll</span>
+            <span id="pill-streak" class="status-pill streak hidden">🔥 0x Streak</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-menu" class="icon-btn" type="button" title="Back to Menu" aria-label="Back to Menu">☰</button>
+        </div>
+      </div>
+
+      <!-- Subtle bottom control hint during play -->
+      <div id="controls-hint" class="controls-hint hidden">
+        Click a pad or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> / <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd>
+      </div>
+
+      <!-- Non-intrusive Quest / Medal unlock toast -->
+      <div id="quest-toast" class="quest-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Start / Setup Overlay -->
+      <div id="start-overlay" class="overlay">
+        <div class="card start-card">
+          <div class="menu-topbar">
+            <button id="btn-open-quests" class="quests-open-btn" type="button">
+              📜 Quests
+              <span id="quests-badge" class="quests-badge hidden">0</span>
+            </button>
+            <div class="topbar-actions">
+              <div class="coin-pill" title="Your Coins (1 point = 1 coin)">
+                <span class="coin-icon">🪙</span>
+                <strong id="start-coins">0</strong>
+              </div>
+              <button id="btn-open-shop" class="shop-open-btn" type="button">
+                🛍️ Shop
+              </button>
+            </div>
+          </div>
+
+          <div class="card-crest">
+            <img src="shuriken.jpg?v=2" alt="Dynamic Blue Steel Shuriken" class="crest-shuriken" />
+          </div>
+          <h1 class="game-title">SHURIKEN SUMS</h1>
+          <p class="game-tagline">Pick the right answer before time runs out!</p>
+
+          <div class="setup-section">
+            <label class="section-label">Question Type</label>
+            <div id="mode-grid" class="chip-grid mode-grid">
+              <button type="button" class="chip active" data-mode="multiplication">Multiplication</button>
+              <button type="button" class="chip" data-mode="addition">Addition</button>
+              <button type="button" class="chip" data-mode="subtraction">Subtraction</button>
+              <button type="button" class="chip" data-mode="division">Division</button>
+              <button type="button" class="chip" data-mode="mixed">Mixed</button>
+            </div>
+          </div>
+
+          <div id="number-section" class="setup-section">
+            <label id="number-label" class="section-label">Choose Number</label>
+            <div id="number-grid" class="chip-grid number-grid">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div id="difficulty-section" class="setup-section hidden">
+            <label class="section-label">Number Range</label>
+            <div id="difficulty-grid" class="chip-grid diff-grid">
+              <button type="button" class="chip active" data-diff="easy">1–12</button>
+              <button type="button" class="chip" data-diff="medium">1–30</button>
+              <button type="button" class="chip" data-diff="hard">1–60</button>
+            </div>
+          </div>
+
+          <div class="setup-section">
+            <label class="section-label">Difficulty</label>
+            <div id="speed-grid" class="chip-grid speed-grid">
+              <button type="button" class="chip active" data-speed="easy">Easy</button>
+              <button type="button" class="chip" data-speed="dynamic">Dynamic</button>
+              <button type="button" class="chip" data-speed="hard">Hard</button>
+            </div>
+          </div>
+
+          <div class="best-spot">
+            <span class="best-spot-label">🏆 Best (<span id="start-best-mode">Multiplication 2</span>)</span>
+            <strong id="start-best" class="best-spot-val">0</strong>
+          </div>
+
+          <button id="btn-start" class="primary-btn" type="button">
+            Start Climbing
+          </button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-overlay" class="overlay hidden">
+        <div class="card gameover-card">
+          <div class="gameover-badge" id="gameover-reason">MISSED THE PAD!</div>
+          <h2 class="gameover-title">Fallen Shinobi</h2>
+          <p id="gameover-detail" class="gameover-detail"></p>
+
+          <div class="score-row">
+            <div class="score-box">
+              <span class="score-box-lbl">LEVEL REACHED</span>
+              <span id="final-score" class="score-box-val">0</span>
+            </div>
+            <div class="score-box accent">
+              <span id="final-best-label" class="score-box-lbl">BEST (MULTIPLICATION 2)</span>
+              <span id="final-best" class="score-box-val">0</span>
+            </div>
+          </div>
+
+          <div class="gameover-meta">
+            <span>Coins Earned: <strong id="final-coins-earned">+0 🪙</strong></span>
+            <span> · </span>
+            <span>Timer Limit: <strong id="final-timer-limit">10.00s</strong></span>
+          </div>
+
+          <div class="gameover-actions">
+            <button id="btn-retry" class="primary-btn" type="button">Jump Again</button>
+            <button id="btn-change-mode" class="secondary-btn" type="button">Change Questions</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Character & Trails Shop Overlay -->
+      <div id="shop-overlay" class="overlay hidden">
+        <div class="card shop-card">
+          <div class="shop-header">
+            <div class="shop-title-wrap">
+              <h2 class="shop-title">Dojo Shop</h2>
+              <span id="shop-count" class="shop-count">1 / 30 Unlocked</span>
+            </div>
+            <div class="shop-header-right">
+              <div class="coin-pill">
+                <span class="coin-icon">🪙</span>
+                <strong id="shop-coins">0</strong>
+              </div>
+              <button id="btn-close-shop" class="shop-close-btn" type="button" aria-label="Close Shop">✕</button>
+            </div>
+          </div>
+
+          <div class="quests-tabs">
+            <button id="tab-shop-chars" class="quest-tab active" type="button">
+              🥷 Characters
+            </button>
+            <button id="tab-shop-trails" class="quest-tab" type="button">
+              ✨ Jump Trails
+            </button>
+          </div>
+
+          <div id="shop-grid" class="shop-grid">
+            <!-- Populated with Characters or Jump Trails by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Quests & Medals Overlay -->
+      <div id="quests-overlay" class="overlay hidden">
+        <div class="card shop-card quests-card">
+          <div class="shop-header">
+            <div class="shop-title-wrap">
+              <h2 class="shop-title">Quests &amp; Medals</h2>
+              <span id="quests-subtitle" class="shop-count">Complete goals for bonus coins</span>
+            </div>
+            <div class="shop-header-right">
+              <div class="coin-pill">
+                <span class="coin-icon">🪙</span>
+                <strong id="quests-coins">0</strong>
+              </div>
+              <button id="btn-close-quests" class="shop-close-btn" type="button" aria-label="Close Quests">✕</button>
+            </div>
+          </div>
+
+          <div class="quests-tabs">
+            <button id="tab-daily" class="quest-tab active" type="button" data-tab="daily">
+              📜 Daily Missions
+            </button>
+            <button id="tab-medals" class="quest-tab" type="button" data-tab="medals">
+              🏅 Achievements
+            </button>
+          </div>
+
+          <button id="btn-claim-all" class="claim-all-btn hidden" type="button">
+            ✨ Claim All Rewards (+0 🪙)
+          </button>
+
+          <div id="quests-list" class="quests-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="characters.js"></script>
+  <script src="trails.js"></script>
+  <script src="quests.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
