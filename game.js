@@ -148,6 +148,7 @@
     chosenPad: null,
     willSucceed: true,
     trail: [],
+    motionGhosts: [],
     boostTargetPad: null,
   };
 
@@ -1147,6 +1148,7 @@
     ninja.squashY = 1;
     ninja.surprised = false;
     ninja.trail = [];
+    ninja.motionGhosts = [];
     ninja.chosenPad = null;
     ninja.boostTargetPad = null;
 
@@ -1560,6 +1562,26 @@
       }
     }
 
+    // Directional Motion Blur ghost frames during fast movement
+    if (
+      state === 'jumping' ||
+      state === 'spring_boost' ||
+      state === 'shield_return' ||
+      state === 'falling'
+    ) {
+      ninja.motionGhosts.push({
+        x: ninja.x,
+        y: ninja.y,
+        rotation: ninja.rotation,
+        squashX: ninja.squashX,
+        squashY: ninja.squashY,
+        facing: ninja.facing,
+      });
+      if (ninja.motionGhosts.length > 4) ninja.motionGhosts.shift();
+    } else if (ninja.motionGhosts.length > 0) {
+      ninja.motionGhosts.shift();
+    }
+
     // Ninja squash recovery
     ninja.squashX += (1 - ninja.squashX) * Math.min(1, dt * 13);
     ninja.squashY += (1 - ninja.squashY) * Math.min(1, dt * 13);
@@ -1823,7 +1845,7 @@
   }
 
   // ==================== DRAWING ====================
-  function drawBackground() {
+  function drawBackground(dt) {
     // Smooth 3-stage altitude sky transition:
     // 0..14: Crisp Morning Lake (attached photo)
     // 15..29: Golden-Sakura Sunset
@@ -1831,16 +1853,19 @@
     const sunsetT = Math.max(0, Math.min(1, (level - 12) / 14));
     const nightT = Math.max(0, Math.min(1, (level - 26) / 14));
 
-    const topCol = lerpColor(lerpColor('#8bcaf0', '#5d76b8', sunsetT), '#131e3d', nightT);
-    const midCol = lerpColor(lerpColor('#cbe9fa', '#e89c8a', sunsetT), '#24345c', nightT);
-    const lowCol = lerpColor(lerpColor('#eef8fe', '#fce0b8', sunsetT), '#3c4b75', nightT);
+    // Parallax offset for distant scenery
+    const parallaxSlow = Math.min(H * 0.55, -cameraY * 0.075);
+    const parallaxMid = Math.min(H * 0.8, -cameraY * 0.15);
+    const horizonY = H * 0.72 + parallaxSlow;
 
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-    skyGrad.addColorStop(0, topCol);
-    skyGrad.addColorStop(0.5, midCol);
-    skyGrad.addColorStop(1, lowCol);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, H);
+    const sunX = W * 0.43;
+    const sunY = horizonY - H * 0.21;
+    const sunR = Math.min(W, H) * 0.175;
+
+    // 1. HDRI Atmospheric Sky Dome + Solar/Lunar Aureole
+    if (window.gfx) {
+      window.gfx.drawHDRISky(ctx, W, H, sunX, sunY, sunsetT, nightT);
+    }
 
     // Twinkling stars in high-altitude night sky
     if (nightT > 0.05) {
@@ -1856,18 +1881,13 @@
       ctx.restore();
     }
 
-    // Parallax offset for distant scenery
-    const parallaxSlow = Math.min(H * 0.55, -cameraY * 0.075);
-    const parallaxMid = Math.min(H * 0.8, -cameraY * 0.15);
-    const horizonY = H * 0.72 + parallaxSlow;
-
-    // Soft fluffy clouds
+    // Soft rim-lit fluffy clouds
     ctx.fillStyle =
       nightT > 0.5
         ? `rgba(180, 198, 235, ${lerp(0.55, 0.18, nightT)})`
         : sunsetT > 0.2
-        ? 'rgba(255, 232, 214, 0.65)'
-        : 'rgba(255, 255, 255, 0.72)';
+        ? 'rgba(255, 232, 214, 0.7)'
+        : 'rgba(255, 255, 255, 0.78)';
     for (const c of clouds) {
       const cx = c.x * W;
       const cy = c.y * H + parallaxSlow * 0.35;
@@ -1875,10 +1895,6 @@
     }
 
     // Giant Vermilion Red Sun (morphs gently toward luminous moon at very high night levels)
-    const sunX = W * 0.43;
-    const sunY = horizonY - H * 0.21;
-    const sunR = Math.min(W, H) * 0.175;
-
     ctx.save();
     const sunGrad = ctx.createRadialGradient(
       sunX - sunR * 0.2,
@@ -1895,6 +1911,11 @@
     ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // 2. Volumetric Light (Crepuscular Sunbeams / God Rays)
+    if (window.gfx) {
+      window.gfx.drawVolumetricLight(ctx, W, H, sunX, sunY, globalTime, sunsetT, nightT);
+    }
 
     // Floating warm paper lanterns (chochin) during twilight & night
     if (nightT > 0.15) {
@@ -1956,49 +1977,38 @@
     ctx.fillStyle = lerpColor('#0e5b5c', '#0d2638', nightT);
     ctx.fillRect(0, horizonY - 12, W, 16);
 
-    // Lake & Mirror Reflection
+    // 3. Planar Water Reflection (sun shimmer, Mount Fuji mirror, Fresnel wave ripples, shore AO)
     if (horizonY < H + 40) {
-      const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-      lakeGrad.addColorStop(0, lerpColor('#a3d5ea', '#25395e', nightT));
-      lakeGrad.addColorStop(0.5, lerpColor('#c5e7f7', '#1d2d4d', nightT));
-      lakeGrad.addColorStop(1, lerpColor('#dcf2fc', '#17233d', nightT));
-      ctx.fillStyle = lakeGrad;
-      ctx.fillRect(0, horizonY, W, H - horizonY + 40);
-
-      ctx.save();
-      ctx.globalAlpha = 0.4;
-      ctx.fillStyle = '#e64d2e';
-      ctx.beginPath();
-      ctx.arc(sunX, horizonY + (horizonY - sunY) * 0.92, sunR * 0.92, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#53a5da';
-      ctx.beginPath();
-      ctx.moveTo(fujiPeakX - fujiBaseHalfW * 0.9, horizonY + 4);
-      ctx.lineTo(fujiPeakX - 18, horizonY + (horizonY - fujiPeakY) * 0.85);
-      ctx.lineTo(fujiPeakX + 18, horizonY + (horizonY - fujiPeakY) * 0.85);
-      ctx.lineTo(fujiPeakX + fujiBaseHalfW * 0.9, horizonY + 4);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 7; i++) {
-        const ry = horizonY + 18 + i * 26;
-        const rx = ((i * 89 + globalTime * 10) % (W + 80)) - 40;
-        ctx.beginPath();
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx + 65, ry);
-        ctx.stroke();
+      if (window.gfx) {
+        window.gfx.drawPlanarReflection(
+          ctx,
+          W,
+          H,
+          horizonY,
+          sunX,
+          sunY,
+          sunR,
+          fujiPeakX,
+          fujiPeakY,
+          fujiBaseHalfW,
+          globalTime,
+          sunsetT,
+          nightT
+        );
       }
-      ctx.restore();
-
       drawToriiGate(W * 0.77, horizonY + 76 + parallaxMid * 0.35, Math.min(1, W / 480));
     }
 
-    // Framing Sakura branches
-    drawSakuraCorner(false);
-    drawSakuraCorner(true);
+    // 4. Atmospheric Dust Motes / Night Fireflies
+    if (window.gfx) {
+      window.gfx.updateAndDrawMotes(ctx, W, H, dt || 0.016, globalTime, nightT);
+    }
+
+    // Framing Sakura branches (with Subsurface Scattering glow)
+    drawSakuraCorner(false, nightT);
+    drawSakuraCorner(true, nightT);
+
+    return { sunsetT, nightT };
   }
 
   function drawPaperLantern(x, y, scale) {
@@ -2097,7 +2107,7 @@
     ctx.restore();
   }
 
-  function drawSakuraCorner(isRight) {
+  function drawSakuraCorner(isRight, nightT = 0) {
     ctx.save();
     if (isRight) {
       ctx.translate(W, 0);
@@ -2129,7 +2139,11 @@
       { x: 24, y: 64, r: 8 },
     ];
     for (const b of blossoms) {
-      drawSakuraFlower(b.x, b.y, b.r);
+      if (window.gfx) {
+        window.gfx.drawSakuraFlowerSSS(ctx, b.x, b.y, b.r, nightT);
+      } else {
+        drawSakuraFlower(b.x, b.y, b.r);
+      }
     }
 
     ctx.restore();
@@ -2210,10 +2224,15 @@
       ctx.restore();
     }
 
-    // Drop shadow
-    ctx.fillStyle = 'rgba(18, 38, 62, 0.24)';
-    roundRect(ctx, -hw + 3, -hh + 6, pad.w, pad.h, 10);
+    // Multi-layered Soft Shadow + Ambient Occlusion under platform
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 28, 50, 0.11)';
+    roundRect(ctx, -hw + 2, -hh + 11, pad.w + 4, pad.h + 2, 13);
     ctx.fill();
+    ctx.fillStyle = 'rgba(12, 28, 50, 0.19)';
+    roundRect(ctx, -hw + 2, -hh + 6, pad.w, pad.h, 11);
+    ctx.fill();
+    ctx.restore();
 
     // Hover outline
     if (isHovered) {
@@ -2223,6 +2242,19 @@
       ctx.stroke();
     }
 
+    // Draw PBR-baked surface (Procedural Noise + Normal Map + Roughness Specular + Baked AO)
+    if (window.gfx) {
+      const tex = window.gfx.getPlatformTexture(pad.style);
+      ctx.save();
+      roundRect(ctx, -hw, -hh, pad.w, pad.h, pad.style === 'bamboo' ? 10 : 8);
+      ctx.clip();
+      ctx.drawImage(tex, -hw, -hh, pad.w, pad.h);
+      ctx.restore();
+    }
+
+    // Overlay crisp material trim details (bamboo rope lashings, studs, gold gems, crisp outline)
+    ctx.save();
+    ctx.globalAlpha = window.gfx ? baseAlpha * 0.42 : baseAlpha;
     if (pad.style === 'bamboo') {
       drawBambooBody(hw, hh, pad.w, pad.h);
     } else if (pad.style === 'lacquer') {
@@ -2234,6 +2266,7 @@
     } else {
       drawWoodBody(hw, hh, pad.w, pad.h);
     }
+    ctx.restore();
 
     if (pad.value !== null) {
       const badgeW = Math.max(52, String(pad.value).length * 16 + 24);
@@ -2487,15 +2520,55 @@
       }
     }
 
+    const equippedChar = window.getShinobiCharacter(equippedCharId);
+
+    // Directional Motion Blur afterimages during fast jumps, boosts & falls
+    if (ninja.motionGhosts.length > 0) {
+      for (let i = 0; i < ninja.motionGhosts.length; i++) {
+        const g = ninja.motionGhosts[i];
+        const ratio = (i + 1) / (ninja.motionGhosts.length + 1);
+        ctx.save();
+        ctx.globalAlpha = ratio * 0.26;
+        ctx.translate(g.x, g.y - cameraY);
+        ctx.rotate(g.rotation);
+        ctx.scale(g.squashX, g.squashY);
+        window.drawShinobiCharacter(ctx, equippedChar, {
+          facing: g.facing,
+          time: globalTime - (ninja.motionGhosts.length - i) * 0.016,
+          surprised: ninja.surprised,
+        });
+        ctx.restore();
+      }
+    }
+
     // Bouncier Doodle-Jump anticipation bob when waiting on a pad
     let idleY = 0;
     let idleScaleX = 1;
     let idleScaleY = 1;
+    let bob = 0;
     if (state === 'ready') {
-      const bob = Math.abs(Math.sin(ninja.idlePhase));
+      bob = Math.abs(Math.sin(ninja.idlePhase));
       idleY = -bob * 10;
       idleScaleX = 1 + (1 - bob) * 0.09;
       idleScaleY = 1 - (1 - bob) * 0.09;
+    }
+
+    // Dynamic Soft Penumbra Shadow + Contact Ambient Occlusion under ninja on pad
+    if (state === 'ready') {
+      const shadowScale = 1 - bob * 0.22;
+      ctx.save();
+      ctx.translate(ninja.x, screenY + 2);
+      // Soft outer penumbra
+      const penGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 26 * shadowScale);
+      penGrad.addColorStop(0, `rgba(14, 24, 42, ${0.34 * shadowScale})`);
+      penGrad.addColorStop(0.55, `rgba(14, 24, 42, ${0.14 * shadowScale})`);
+      penGrad.addColorStop(1, 'rgba(14, 24, 42, 0)');
+      ctx.fillStyle = penGrad;
+      ctx.scale(1, 0.32);
+      ctx.beginPath();
+      ctx.arc(0, 0, 26 * shadowScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     ctx.save();
@@ -2534,14 +2607,6 @@
     ctx.rotate(ninja.rotation);
     ctx.scale(ninja.squashX * idleScaleX, ninja.squashY * idleScaleY);
 
-    if (state === 'ready') {
-      ctx.fillStyle = 'rgba(20, 30, 45, 0.24)';
-      ctx.beginPath();
-      ctx.ellipse(0, 1 - idleY, 18, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const equippedChar = window.getShinobiCharacter(equippedCharId);
     window.drawShinobiCharacter(ctx, equippedChar, {
       facing: ninja.facing,
       time: globalTime,
@@ -2630,7 +2695,7 @@
     context.closePath();
   }
 
-  function render() {
+  function render(dt) {
     ctx.clearRect(0, 0, W, H);
 
     ctx.save();
@@ -2640,7 +2705,7 @@
       ctx.translate(sx, sy);
     }
 
-    drawBackground();
+    const skyPhase = drawBackground(dt);
     drawFallingPetals();
 
     if (state !== 'menu') {
@@ -2654,6 +2719,11 @@
       }
       drawNinja();
       drawParticlesAndTexts();
+    }
+
+    // Filmic Color Grade & Subtle Vignette Post-Process
+    if (window.gfx && skyPhase) {
+      window.gfx.drawColorGrade(ctx, W, H, skyPhase.sunsetT, skyPhase.nightT);
     }
 
     ctx.restore();
@@ -2766,7 +2836,7 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
     update(dt);
-    render();
+    render(dt);
     requestAnimationFrame(loop);
   }
 
