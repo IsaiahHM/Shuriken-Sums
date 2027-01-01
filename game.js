@@ -144,6 +144,8 @@
     squashX: 1,
     squashY: 1,
     idlePhase: 0,
+    landT: 1,
+    estVy: 0,
     surprised: false,
     chosenPad: null,
     willSucceed: true,
@@ -566,9 +568,14 @@
       preview.height = 128;
       const pctx = preview.getContext('2d');
       pctx.save();
-      pctx.translate(64, 110);
-      pctx.scale(1.55, 1.55);
-      window.drawShinobiCharacter(pctx, ch, { facing: 1, time: 0.4, surprised: false });
+      pctx.translate(64, 112);
+      pctx.scale(1.45, 1.45);
+      window.drawShinobiCharacter(pctx, ch, {
+        facing: 1,
+        time: 0.4,
+        surprised: false,
+        state: 'preview',
+      });
       pctx.restore();
       card.appendChild(preview);
 
@@ -1146,6 +1153,8 @@
     ninja.rotation = 0;
     ninja.squashX = 1;
     ninja.squashY = 1;
+    ninja.landT = 1;
+    ninja.estVy = 0;
     ninja.surprised = false;
     ninja.trail = [];
     ninja.motionGhosts = [];
@@ -1576,10 +1585,21 @@
         squashX: ninja.squashX,
         squashY: ninja.squashY,
         facing: ninja.facing,
+        state,
+        jumpT: ninja.jumpT,
+        landT: ninja.landT,
+        vy: ninja.estVy,
       });
       if (ninja.motionGhosts.length > 4) ninja.motionGhosts.shift();
     } else if (ninja.motionGhosts.length > 0) {
       ninja.motionGhosts.shift();
+    }
+
+    const prevNinjaY = ninja.y;
+
+    // Landing crouch recovery
+    if (state === 'ready' && ninja.landT < 1) {
+      ninja.landT = Math.min(1, ninja.landT + dt / 0.24);
     }
 
     // Ninja squash recovery
@@ -1651,6 +1671,7 @@
         ninja.safeY = ninja.y;
         ninja.squashX = 1.35;
         ninja.squashY = 0.68;
+        ninja.landT = 0;
         if (ninja.boostTargetPad) ninja.boostTargetPad.bounce = 1;
         addShake(5);
         window.soundEngine.playLandCorrect(level);
@@ -1676,6 +1697,7 @@
         ninja.y = ninja.safeY;
         ninja.squashX = 1.24;
         ninja.squashY = 0.78;
+        ninja.landT = 0;
 
         // Reset timer for a fresh second chance on this level!
         setupNextLevelTimer(false);
@@ -1693,6 +1715,8 @@
         showGameOver();
       }
     }
+
+    ninja.estVy = (ninja.y - prevNinjaY) / Math.max(dt, 0.008);
   }
 
   function handleCorrectLanding(pad) {
@@ -1702,6 +1726,7 @@
     ninja.safeY = ninja.y;
     ninja.squashX = 1.3;
     ninja.squashY = 0.72;
+    ninja.landT = 0;
     pad.bounce = 1;
     addShake(2.8);
 
@@ -2530,32 +2555,32 @@
         ctx.save();
         ctx.globalAlpha = ratio * 0.26;
         ctx.translate(g.x, g.y - cameraY);
+        ctx.translate(0, -26);
         ctx.rotate(g.rotation);
-        ctx.scale(g.squashX, g.squashY);
+        ctx.translate(0, 26);
+        ctx.scale(g.squashX * 1.18, g.squashY * 1.18);
         window.drawShinobiCharacter(ctx, equippedChar, {
           facing: g.facing,
           time: globalTime - (ninja.motionGhosts.length - i) * 0.016,
           surprised: ninja.surprised,
+          state: g.state,
+          jumpT: g.jumpT,
+          landT: g.landT,
+          vy: g.vy,
         });
         ctx.restore();
       }
     }
 
-    // Bouncier Doodle-Jump anticipation bob when waiting on a pad
-    let idleY = 0;
-    let idleScaleX = 1;
-    let idleScaleY = 1;
-    let bob = 0;
-    if (state === 'ready') {
-      bob = Math.abs(Math.sin(ninja.idlePhase));
-      idleY = -bob * 10;
-      idleScaleX = 1 + (1 - bob) * 0.09;
-      idleScaleY = 1 - (1 - bob) * 0.09;
-    }
+    // Grounded athletic stance (breathing & landing crouch handled by articulated joints)
+    const idleY = 0;
+    const idleScaleX = 1;
+    const idleScaleY = 1;
+    const bob = state === 'ready' ? Math.abs(Math.sin(ninja.idlePhase)) : 0;
 
     // Dynamic Soft Penumbra Shadow + Contact Ambient Occlusion under ninja on pad
     if (state === 'ready') {
-      const shadowScale = 1 - bob * 0.22;
+      const shadowScale = 1 - bob * 0.14;
       ctx.save();
       ctx.translate(ninja.x, screenY + 2);
       // Soft outer penumbra
@@ -2578,13 +2603,13 @@
     if (hasShield && state !== 'falling') {
       const pulse = 1 + Math.sin(globalTime * 6) * 0.06;
       ctx.save();
-      ctx.translate(0, -24);
+      ctx.translate(0, -28);
       ctx.scale(pulse, pulse);
       ctx.strokeStyle = 'rgba(90, 212, 255, 0.85)';
       ctx.fillStyle = 'rgba(90, 212, 255, 0.14)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -2593,24 +2618,30 @@
     // Hot streak fiery-sakura aura (streak >= 5)
     if (streak >= 5 && state !== 'falling') {
       ctx.save();
-      ctx.translate(0, -24);
-      const auraGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 36);
+      ctx.translate(0, -28);
+      const auraGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 38);
       auraGrad.addColorStop(0, 'rgba(255, 160, 60, 0.34)');
       auraGrad.addColorStop(1, 'rgba(255, 80, 30, 0)');
       ctx.fillStyle = auraGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
+    ctx.translate(0, -26);
     ctx.rotate(ninja.rotation);
-    ctx.scale(ninja.squashX * idleScaleX, ninja.squashY * idleScaleY);
+    ctx.translate(0, 26);
+    ctx.scale(ninja.squashX * idleScaleX * 1.18, ninja.squashY * idleScaleY * 1.18);
 
     window.drawShinobiCharacter(ctx, equippedChar, {
       facing: ninja.facing,
       time: globalTime,
       surprised: ninja.surprised,
+      state,
+      jumpT: ninja.jumpT,
+      landT: ninja.landT,
+      vy: ninja.estVy,
     });
 
     ctx.restore();
