@@ -21,7 +21,7 @@
     {
       id: 'sakura_kunoichi',
       name: 'Sakura Kunoichi',
-      price: 200,
+      price: 400,
       tier: 'Common',
       body: '#d85c84',
       head: '#c94c76',
@@ -35,7 +35,7 @@
     {
       id: 'bamboo_scout',
       name: 'Bamboo Scout',
-      price: 200,
+      price: 400,
       tier: 'Common',
       body: '#3b7532',
       head: '#2f6127',
@@ -49,7 +49,7 @@
     {
       id: 'matcha_monk',
       name: 'Matcha Monk',
-      price: 200,
+      price: 400,
       tier: 'Common',
       body: '#6e8c54',
       head: '#ffdfc4',
@@ -63,7 +63,7 @@
     {
       id: 'onigiri_kid',
       name: 'Onigiri Kid',
-      price: 450,
+      price: 900,
       tier: 'Common',
       body: '#1e242b',
       head: '#ffffff',
@@ -77,7 +77,7 @@
     {
       id: 'shiba_inu',
       name: 'Shiba Inu',
-      price: 450,
+      price: 900,
       tier: 'Common',
       body: '#e08a3c',
       head: '#e69447',
@@ -91,7 +91,7 @@
     {
       id: 'maneki_neko',
       name: 'Maneki Neko',
-      price: 450,
+      price: 900,
       tier: 'Common',
       body: '#fffaf2',
       head: '#fffaf2',
@@ -105,7 +105,7 @@
     {
       id: 'koi_warrior',
       name: 'Koi Warrior',
-      price: 800,
+      price: 1600,
       tier: 'Common',
       body: '#f26b29',
       head: '#fff9f2',
@@ -119,7 +119,7 @@
     {
       id: 'ramen_chef',
       name: 'Ramen Chef',
-      price: 800,
+      price: 1600,
       tier: 'Uncommon',
       body: '#f4f7fb',
       head: '#2c2623',
@@ -133,7 +133,7 @@
     {
       id: 'daruma_doll',
       name: 'Daruma Doll',
-      price: 800,
+      price: 1600,
       tier: 'Uncommon',
       body: '#d6281c',
       head: '#d6281c',
@@ -147,7 +147,7 @@
     {
       id: 'origami_crane',
       name: 'Origami Crane',
-      price: 1250,
+      price: 2500,
       tier: 'Uncommon',
       body: '#f4f8fc',
       head: '#ffffff',
@@ -161,7 +161,7 @@
     {
       id: 'kappa_kid',
       name: 'Kappa Kid',
-      price: 1250,
+      price: 2500,
       tier: 'Uncommon',
       body: '#4ea358',
       head: '#5eb868',
@@ -175,7 +175,7 @@
     {
       id: 'tanuki_trickster',
       name: 'Tanuki Trickster',
-      price: 1250,
+      price: 2500,
       tier: 'Uncommon',
       body: '#8c5e3c',
       head: '#a1704a',
@@ -189,7 +189,7 @@
     {
       id: 'sumo_yokozuna',
       name: 'Sumo Yokozuna',
-      price: 1800,
+      price: 3600,
       tier: 'Uncommon',
       body: '#f5cfa8',
       head: '#232126',
@@ -203,7 +203,7 @@
     {
       id: 'wandering_ronin',
       name: 'Wandering Ronin',
-      price: 1800,
+      price: 3600,
       tier: 'Rare',
       body: '#2a5a75',
       head: '#232a40',
@@ -217,7 +217,7 @@
     {
       id: 'gama_frog',
       name: 'Gama Ninja Frog',
-      price: 1800,
+      price: 3600,
       tier: 'Rare',
       body: '#4d9448',
       head: '#5fb059',
@@ -231,7 +231,7 @@
     {
       id: 'kabuki_actor',
       name: 'Kabuki Star',
-      price: 2500,
+      price: 5000,
       tier: 'Rare',
       body: '#a81c28',
       head: '#ffffff',
@@ -245,7 +245,7 @@
     {
       id: 'snow_macaque',
       name: 'Onsen Macaque',
-      price: 2500,
+      price: 5000,
       tier: 'Rare',
       body: '#b5a89c',
       head: '#c7bab0',
@@ -259,7 +259,7 @@
     {
       id: 'geisha_blossom',
       name: 'Geisha Blossom',
-      price: 2500,
+      price: 5000,
       tier: 'Rare',
       body: '#324880',
       head: '#1d1c26',
@@ -273,7 +273,7 @@
     {
       id: 'crimson_samurai',
       name: 'Crimson Samurai',
-      price: 3400,
+      price: 6800,
       tier: 'Rare',
       body: '#9c1f19',
       head: '#781612',
@@ -287,7 +287,7 @@
     {
       id: 'crimson_tengu',
       name: 'Mountain Tengu',
-      price: 3400,
+      price: 6800,
       tier: 'Epic',
       body: '#2a2833',
       head: '#d43324',
@@ -301,7 +301,7 @@
     {
       id: 'blue_oni',
       name: 'Azure Oni',
-      price: 3400,
+      price: 6800,
       tier: 'Epic',
       body: '#2b6cb0',
       head: '#3782cf',
@@ -315,7 +315,7 @@
     {
       id: 'kitsune_fox',
       name: 'Kitsune Spirit',
-      price: 4600,
+      price: 9200,
       tier: 'Epic',
       body: '#fff9f5',
       head: '#ffffff',
@@ -329,7 +329,7 @@
     {
       id: 'yuki_onna',
       name: 'Yuki-Onna',
-      price: 4600,
+      price: 9200,
       tier: 'Epic',
       body: '#b8dcf7',
       head: '#1c2b45',
@@ -343,7 +343,7 @@
     {
       id: 'shogun_general',
       name: 'Golden Shogun',
-      price: 4600,
+      price: 9200,
       tier: 'Epic',
       body: '#1d2233',
       head: '#1a1f2e',
@@ -357,7 +357,7 @@
     {
       id: 'fujin_wind',
       name: 'Fujin (Wind God)',
-      price: 6200,
+      price: 12400,
       tier: 'Legendary',
       body: '#2e8f68',
       head: '#3db081',
@@ -371,7 +371,7 @@
     {
       id: 'raijin_thunder',
       name: 'Raijin (Thunder)',
-      price: 6200,
+      price: 12400,
       tier: 'Legendary',
       body: '#c92a2a',
       head: '#e03c3c',
@@ -385,7 +385,7 @@
     {
       id: 'jade_ryu',
       name: 'Jade Ryu Dragon',
-      price: 6200,
+      price: 12400,
       tier: 'Legendary',
       body: '#1f7a63',
       head: '#2aa183',
@@ -399,7 +399,7 @@
     {
       id: 'fuji_guardian',
       name: 'Fuji Guardian',
-      price: 8000,
+      price: 16000,
       tier: 'Legendary',
       body: '#1c65a6',
       head: '#2c8ed6',
@@ -413,7 +413,7 @@
     {
       id: 'amaterasu_sun',
       name: 'Amaterasu',
-      price: 8000,
+      price: 16000,
       tier: 'Mythic',
       body: '#fffaf0',
       head: '#fffdf7',
